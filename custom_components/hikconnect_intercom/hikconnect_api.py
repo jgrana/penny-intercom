@@ -59,6 +59,47 @@ def _csv_first_int(value: str | None) -> int | None:
     return v if v >= 0 else None
 
 
+def _disk_ok(health: str | None, status: str | None, disk_num: int) -> bool | None:
+    """Whether the device's storage is healthy, or None when it isn't reported.
+
+    ``optionals.diskHealth`` is "0" for a healthy disk, but most devices send "-1"
+    ("not reported") for every slot. Fall back to ``diskStatus`` (one field per
+    slot, 0 = normal) for the slots the device says it has.
+    """
+    health_v = _csv_first_int(health)
+    if health_v is not None:
+        return health_v == 0
+    fields = []
+    for part in str(status or "").split(",")[: max(disk_num, 0)]:
+        try:
+            fields.append(int(part))
+        except ValueError:
+            pass
+    if not fields:
+        return None
+    return all(v == 0 for v in fields)
+
+
+def _disk_capacity_gb(capacity: str | None, disk_num: int) -> int | None:
+    """Total capacity of the device's disks in GB.
+
+    Small devices report GB (an SD card shows "32"); recorders report MB
+    ("5723166" is a 5.5 TB drive). Values too big to be GB are treated as MB.
+    """
+    total = 0
+    seen = False
+    for part in str(capacity or "").split(",")[: max(disk_num, 0)]:
+        try:
+            v = int(part)
+        except ValueError:
+            continue
+        if v < 0:
+            continue
+        seen = True
+        total += v // 1024 if v >= 65536 else v
+    return total if seen else None
+
+
 @dataclass
 class HikDevice:
     serial: str
@@ -617,10 +658,10 @@ class HikConnectClient:
                     else None,
                     "upgrade_available": bool(st.get("upgradeAvailable")),
                     "disk_present": disk_num > 0,
-                    "disk_capacity_gb": _csv_first_int(opt.get("diskCapacity"))
+                    "disk_capacity_gb": _disk_capacity_gb(opt.get("diskCapacity"), disk_num)
                     if disk_num
                     else None,
-                    "disk_ok": (_csv_first_int(opt.get("diskHealth")) == 0)
+                    "disk_ok": _disk_ok(opt.get("diskHealth"), st.get("diskStatus"), disk_num)
                     if disk_num
                     else None,
                     "offline_timestamp": d.get("offlineTimestamp"),

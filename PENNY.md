@@ -11,3 +11,11 @@ based on 0.16.0, so it works with **LTS Connect** accounts.
 - A failed login keeps the account and server you entered instead of going back to Global.
 
 Version: `manifest.json`, `0.16.0-penny.N`.
+
+## Storage health (0.16.0-penny.3)
+
+The cloud sends `optionals.diskHealth` as "-1" ("not reported") for every slot on our door
+station and recorder, which the old code read as a failed disk, so "Storage health" showed
+Problem. `_disk_ok` now treats "-1" as unknown and falls back to `diskStatus` (0 = normal) for
+the fitted slots. `_disk_capacity_gb` sums the fitted slots and reads values too big to be GB
+as MB (the recorder reports "5723166", a 5.5 TB drive). Tests: `tests/test_disk.py`.

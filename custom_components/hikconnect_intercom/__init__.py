@@ -28,6 +28,7 @@ from .const import (
     native_stream_mode,
 )
 from .hikconnect_api import HikConnectAuthError, HikConnectClient, HikConnectError
+from .brands import is_rebranded
 from .longlink import HikConnectLongLink
 from .push import HikConnectPush
 
@@ -202,7 +203,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _stop_push))
 
     longlink = None
-    if push is None or push.used_fallback_host:
+    # Rebranded clouds accept the MQTT registration but send no rings over it.
+    if push is None or push.used_fallback_host or is_rebranded(client._base):
         longlink = await _async_start_longlink(hass, entry, client, coordinator)
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = {

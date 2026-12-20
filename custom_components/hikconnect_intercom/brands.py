@@ -21,6 +21,11 @@ _BRANDS = {
 }
 
 
+def is_rebranded(base_url: str) -> bool:
+    """Whether ``base_url`` is another brand's cloud rather than Hik-Connect's own."""
+    return brand_headers(base_url) != HIK_CONNECT
+
+
 def brand_headers(base_url: str) -> dict[str, str]:
     """Identity headers for the cloud behind ``base_url``."""
     host = (urlsplit(base_url).hostname or "").lower()

@@ -23,6 +23,10 @@ class BrandHeaderTests(unittest.TestCase):
             brands.brand_headers("https://evil-ltspartnerconnect.com"), {"clientType": "55"}
         )
 
+    def test_only_other_brands_are_rebranded(self):
+        self.assertTrue(brands.is_rebranded("https://apiius.ltspartnerconnect.com"))
+        self.assertFalse(brands.is_rebranded("https://api.hik-connect.com"))
+
     def test_client_sends_brand(self):
         lts = api.HikConnectClient("a", "p", "https://api.ltspartnerconnect.com/")
         self.assertEqual(lts._session.headers["customno"], "3000022")

@@ -119,9 +119,15 @@ class HikConnectLocalConfigFlow(ConfigFlow, domain=DOMAIN):
                             CONF_BASE_URL: base_url,
                         },
                     )
+        typed = user_input or {}
         return self.async_show_form(
             step_id="user",
-            data_schema=_schema("", DEFAULT_BASE_URL, "", password_optional=False),
+            data_schema=_schema(
+                typed.get(CONF_ACCOUNT, ""),
+                typed.get(CONF_SERVER, DEFAULT_BASE_URL),
+                typed.get(CONF_BASE_URL, ""),
+                password_optional=False,
+            ),
             errors=errors,
         )
 

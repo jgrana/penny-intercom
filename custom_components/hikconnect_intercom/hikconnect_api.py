@@ -25,14 +25,16 @@ from urllib.parse import quote
 import requests
 
 try:
+    from .brands import brand_headers
     from .lib.cas import EzvizCAS
 except ImportError:  # standalone / CLI use
+    from brands import brand_headers
     from lib.cas import EzvizCAS
 
 _LOGGER = logging.getLogger(__name__)
 
 DEFAULT_BASE = "https://api.hik-connect.com"
-_HEADERS = {"clientType": "55", "lang": "en-US"}
+_HEADERS = {"lang": "en-US"}
 _CALL_STATUS = {1: "idle", 2: "ringing", 3: "call in progress"}
 _RELOGIN_MIN_INTERVAL = 30.0
 _RELOGIN_MAX_INTERVAL = 900.0
@@ -99,7 +101,9 @@ class HikConnectClient:
         self._base = base_url.rstrip("/")
         self._feature_code = feature_code(account)
         self._session = requests.Session()
-        self._session.headers.update(_HEADERS)
+        brand = brand_headers(self._base)
+        self._client_type = brand["clientType"]
+        self._session.headers.update({**_HEADERS, **brand})
         self._session.headers["featureCode"] = self._feature_code
         self._session_id: str | None = None
         self._username: str | None = None
@@ -411,7 +415,7 @@ class HikConnectClient:
                 "subSerial": serial,
                 "cmdId": "19713",
                 "transmissionData": f"{method} {path}\r\n{body}",
-                "clientType": "55",
+                "clientType": self._client_type,
                 "sessionId": self._session_id or "",
                 "lang": "2",
             }
@@ -570,7 +574,7 @@ class HikConnectClient:
                 "timeFormat": str(time_format or 2),
                 "time": "",
                 "areaId": "105",
-                "clientType": "55",
+                "clientType": self._client_type,
                 "sessionId": self._session_id or "",
             }
 

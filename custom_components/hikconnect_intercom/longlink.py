@@ -15,6 +15,7 @@ import requests
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 
+from .brands import brand_headers
 from .lib.longlink._longlink_session import Channel99Session
 from .lib.longlink._longlink_worker import PushWorker
 
@@ -71,7 +72,9 @@ class HikConnectLongLink:
         self._on_hangup = on_hangup
         self._feature_code = long_link_feature_code(account)
         self._http = requests.Session()
-        self._http.headers.update({**_HEADERS, "featureCode": self._feature_code})
+        self._http.headers.update(
+            {**_HEADERS, **brand_headers(self._base), "featureCode": self._feature_code}
+        )
         self._session_id: str | None = None
         self._user_id: str | None = None
         self._logged_in_at = float("-inf")

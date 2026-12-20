@@ -17,6 +17,7 @@ SERVERS = {
     DEFAULT_BASE_URL: "Global (auto-route)",
     "https://apiieu.hik-connect.com": "Europe (apiieu)",
     "https://apiius.hik-connect.com": "Americas (apiius)",
+    "https://api.ltspartnerconnect.com": "LTS Connect",
 }
 
 # Live MJPEG transcode defaults

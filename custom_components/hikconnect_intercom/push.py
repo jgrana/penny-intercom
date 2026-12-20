@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
+from .brands import brand_headers
 from .const import (
     MQTT_APP_KEY,
     MQTT_APP_SECRET,
@@ -90,7 +91,10 @@ class HikConnectPush:
             "account": self._account,
             "password": hashlib.md5(self._password.encode("utf-8")).hexdigest(),
         }
-        headers = {"clientType": "55", "lang": "en-US", "featureCode": self._feature_code}
+        headers = {
+            **brand_headers(self._base_url), "lang": "en-US",
+            "featureCode": self._feature_code,
+        }
         base = self._base_url
         async with session.post(f"{base}/v3/users/login/v2", data=data, headers=headers) as r:
             j = await r.json()
@@ -104,7 +108,7 @@ class HikConnectPush:
 
     async def _get_push_addr(self, session, base, session_id):
         headers = {
-            "clientType": "55", "lang": "en-US",
+            **brand_headers(base), "lang": "en-US",
             "featureCode": self._feature_code, "sessionId": session_id,
         }
         async with session.get(f"{base}/v3/configurations/system/info", headers=headers) as r:

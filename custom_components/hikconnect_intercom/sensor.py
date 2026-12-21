@@ -87,7 +87,8 @@ async def async_setup_entry(
     status = data["status_coordinator"]
     entities: list[SensorEntity] = []
     for dev in data["devices"]:
-        entities.append(HikCallStatusSensor(coordinator, dev.serial))
+        if dev.locks:  # intercoms only; nothing else takes calls
+            entities.append(HikCallStatusSensor(coordinator, dev.serial))
         st = (status.data or {}).get(dev.serial) or {}
         for spec in _METRICS:
             if spec[0] == "storage_capacity" and not st.get("disk_present"):

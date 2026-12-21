@@ -27,7 +27,7 @@ from .const import (
     call_signal,
     native_stream_mode,
 )
-from .hikconnect_api import HikConnectAuthError, HikConnectClient, HikConnectError
+from .hikconnect_api import HikConnectAuthError, HikConnectClient, HikConnectError, call_devices
 from .brands import is_rebranded
 from .longlink import HikConnectLongLink
 from .push import HikConnectPush
@@ -83,7 +83,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         def work():
             polled_at = time.monotonic()
             out: dict[str, dict] = {}
-            for dev in devices:
+            # Only intercoms take calls. The cloud takes ~12 s to answer for other
+            # devices (a building recorder), which held up every intercom check.
+            for dev in call_devices(devices):
                 try:
                     out[dev.serial] = client.get_call_status(dev.serial)
                 except HikConnectError as err:

@@ -121,6 +121,11 @@ class HikCamera:
     local_ip: str
 
 
+def call_devices(devices: list[HikDevice]) -> list[HikDevice]:
+    """The devices that take calls: intercoms, which are the ones with door locks."""
+    return [dev for dev in devices if dev.locks]
+
+
 class HikConnectError(Exception):
     """The cloud call failed."""
 

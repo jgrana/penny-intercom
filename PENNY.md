@@ -7,7 +7,8 @@ based on 0.16.0, so it works with **LTS Connect** accounts.
   `customno` 3000022). With Hik-Connect's it answers 1226, "user does not exist".
 - "LTS Connect" is in the server list of the login form.
 - On LTS the second alert channel (`longlink.py`) is always started, because LTS accepts the MQTT alert
-  registration but sent nothing over it for a real ring. Not proven on LTS yet.
+  registration but sent nothing over it for a real ring. LTS answers 404 to its token request, so
+  it does not run there (a harmless warning at startup).
 - A failed login keeps the account and server you entered instead of going back to Global.
 
 Version: `manifest.json`, `0.16.0-penny.N`.
@@ -19,3 +20,10 @@ station and recorder, which the old code read as a failed disk, so "Storage heal
 Problem. `_disk_ok` now treats "-1" as unknown and falls back to `diskStatus` (0 = normal) for
 the fitted slots. `_disk_capacity_gb` sums the fitted slots and reads values too big to be GB
 as MB (the recorder reports "5723166", a 5.5 TB drive). Tests: `tests/test_disk.py`.
+
+## Call status from intercoms only (0.16.0-penny.4)
+
+Call status is polled only for intercoms (devices with door locks). The cloud took about 12 s to
+answer for the building's camera recorder, which takes no calls, and devices are polled one after
+another, so every ring reached Home Assistant up to 12 s late. The recorder no longer gets a
+"Call status" sensor. Tests: `tests/test_call_polling.py`.

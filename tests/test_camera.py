@@ -86,6 +86,27 @@ class StreamTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(stream._users, 1)
         self.assertLess(camera._LINGER_SEC, camera._ACQUIRE_TIMEOUT)
 
+    async def test_failed_start_pauses_before_trying_again(self):
+        stream = self.make_stream()
+        stream._open = AsyncMock(return_value=False)
+        now = 100.0
+        with patch.object(camera.time, "monotonic", lambda: now):
+            for _ in range(20):  # a page asking again and again
+                self.assertFalse(await stream.acquire())
+            self.assertEqual(stream._open.await_count, 1)
+            waits = []
+            for _ in range(5):
+                waits.append(stream._retry_at - now)
+                now = stream._retry_at
+                self.assertFalse(await stream.acquire())
+            self.assertEqual(waits, [2, 4, 8, 15, 15])
+            # Once it works again nothing is held back.
+            now = stream._retry_at
+            stream._open = AsyncMock(return_value=True)
+            stream._start_encoder = AsyncMock(return_value=True)
+            self.assertTrue(await stream.acquire())
+            self.assertEqual((stream._retry_wait, stream._retry_at), (0, 0))
+
     async def test_cancelled_start_closes_connection_when_executor_finishes(self):
         stream = self.make_stream()
         stream._key = "0123456789abcdef"

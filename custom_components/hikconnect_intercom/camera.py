@@ -59,6 +59,10 @@ _FEED_QUEUE_MAX = 240         # bounded backlog into ffmpeg; drops whole GOPs
 _FIRST_FRAME_TIMEOUT = 12.0
 _FRAME_TIMEOUT = 10.0
 _NATIVE_STREAMS = f"{DOMAIN}_native_streams"
+# Pause after a failed start, doubling up to the limit. Pages that ask for a picture several
+# times a second would otherwise hammer a station that is refusing or offline.
+_RETRY_MIN_SEC = 2.0
+_RETRY_MAX_SEC = 15.0
 
 
 async def async_setup_entry(
@@ -152,6 +156,8 @@ class _ChannelStream:
         self._pps = b""
         self._lock = asyncio.Lock()
         self._linger: asyncio.TimerHandle | None = None
+        self._retry_wait = 0.0
+        self._retry_at = 0.0
 
     @property
     def codec(self) -> str | None:
@@ -200,7 +206,15 @@ class _ChannelStream:
         if self._pump is not None and self._pump.done():
             await self._teardown()  # upstream died — rebuild it
         if self._lan is None:
-            return await self._open(timeout)
+            if time.monotonic() < self._retry_at:
+                return False
+            if not await self._open(timeout):
+                self._retry_wait = min(
+                    max(self._retry_wait * 2, _RETRY_MIN_SEC), _RETRY_MAX_SEC
+                )
+                self._retry_at = time.monotonic() + self._retry_wait
+                return False
+            self._retry_wait = self._retry_at = 0.0
         return True
 
     def _schedule_linger(self) -> None:

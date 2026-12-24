@@ -27,3 +27,9 @@ Call status is polled only for intercoms (devices with door locks). The cloud to
 answer for the building's camera recorder, which takes no calls, and devices are polled one after
 another, so every ring reached Home Assistant up to 12 s late. The recorder no longer gets a
 "Call status" sensor. Tests: `tests/test_call_polling.py`.
+
+## Pause between failed video starts (0.16.0-penny.5)
+
+When the station refuses or can't be reached, the camera waits 2, 4, 8, then 15 seconds before
+trying again. On 2026-12-23 a page asking for pictures caused about 200 refused attempts in a few
+minutes, each with a key request to the cloud. Tests: `tests/test_camera.py`.
